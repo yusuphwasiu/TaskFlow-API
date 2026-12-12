@@ -274,7 +274,13 @@ export function renderOnboardingPage(progress, actingUserId, options = {}) {
             method: 'POST',
           });
         } catch (error) {
-          showError(config.messages.STEP_LOAD_FAILED, completeCurrentStep, error);
+          // Completing the last step is what loads the sample project
+          var isLastStep = state.progress.steps[state.progress.steps.length - 1].id === state.viewingStepId;
+          showError(
+            isLastStep ? config.messages.SAMPLE_PROJECT_UNAVAILABLE : config.messages.STEP_LOAD_FAILED,
+            completeCurrentStep,
+            error,
+          );
           return;
         }
 
