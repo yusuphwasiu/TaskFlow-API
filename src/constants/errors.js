@@ -15,6 +15,10 @@ export const ERROR_CODES = {
     statusCode: 404,
     message: 'Not Found',
   },
+  CONFLICT: {
+    statusCode: 409,
+    message: 'Conflict',
+  },
   RATE_LIMIT_EXCEEDED: {
     statusCode: 429,
     message: 'Rate limit exceeded',

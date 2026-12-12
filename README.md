@@ -233,6 +233,32 @@ The checkout endpoint accepts authenticated requests and enforces per-user rate 
 - `401 Unauthorized` - Authentication required
 - `429 Too Many Requests` - Rate limit exceeded
 
+## Onboarding API
+
+New users are guided through an onboarding wizard that explains the basics of the workspace (projects, tasks, roles) and finishes by adding a sample project to their workspace. Steps must be completed in order and progress is saved per user after every step.
+
+**Authentication:** All onboarding endpoints require authentication with `profile:read` permission.
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/onboarding` | Saved progress: status, completed steps and the step to resume from (`currentStepId`) |
+| `GET /api/onboarding/steps/{stepId}` | Load the content of a step |
+| `POST /api/onboarding/steps/{stepId}/complete` | Mark a step as completed; completing the last step adds the sample project |
+| `POST /api/onboarding/exit` | Exit the wizard; requires `{ "confirm": true }` when onboarding is not completed |
+| `POST /api/onboarding/restart` | Reopen the wizard and resume from the saved progress |
+| `GET /api/onboarding/sample-project` | Preview the sample project |
+| `GET /api/workspace/projects` | List the projects in the user's workspace (includes the sample project after onboarding) |
+
+**Behaviour:**
+- **Skipped steps:** loading or completing a step ahead of the user's progress returns `409 Conflict` with `Please complete "<step title>" before proceeding` and the `pendingStep` to complete first.
+- **Exit confirmation:** `POST /api/onboarding/exit` without `confirm: true` does not exit; it returns `confirmationRequired: true` with the message `Are you sure you want to exit onboarding without completing it?`. Completed steps are kept after a confirmed exit.
+- **Step load time:** each step must load within 5 seconds. A step that fails or does not load in time returns `503` with `Step failed to load, please retry` and the error is logged.
+- **Sample project failure:** if the sample project cannot be loaded, the API returns `503` with `Sample project unavailable, please try again later`, logs the error and leaves the final step incomplete so it can be retried.
+
+### Onboarding Wizard UI Demo
+
+The wizard is available at `GET /onboarding` (for example `/onboarding?asUser=user-1`). It loads one step at a time, prompts when a step is skipped, asks for confirmation before exiting, offers a retry when a step fails to load, and shows the sample project once onboarding is completed.
+
 ## Error Codes
 
 The API uses consistent HTTP status codes and messages for failure scenarios. Common codes include:
@@ -243,6 +269,7 @@ The API uses consistent HTTP status codes and messages for failure scenarios. Co
 - `404 Not Found` - Resource not found
 - `405 Method Not Allowed` - Unsupported HTTP method for the endpoint
 - `408 Request Timeout` - Request timed out
+- `409 Conflict` - Request conflicts with the current state (e.g. skipping an onboarding step)
 - `415 Unsupported Media Type` - Unsupported payload/content type
 - `429 Too Many Requests` - Rate limit exceeded
 - `500 Internal Server Error` - Server-side error
