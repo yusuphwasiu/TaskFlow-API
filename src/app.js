@@ -21,6 +21,8 @@ import { createRateLimitService } from './services/rateLimitService.js';
 import { createUserStore } from './services/userStore.js';
 import { createTaskStore } from './services/taskStore.js';
 import { createAuditStore } from './services/auditStore.js';
+import { createOnboardingService } from './services/onboardingService.js';
+import { handleOnboardingRequest } from './routes/onboarding.js';
 import { renderRoleAdminPage } from './ui/roleAdminPage.js';
 import { renderTaskPage } from './ui/taskPage.js';
 
@@ -37,6 +39,7 @@ export function createApp(dependencies = {}) {
     createRateLimitService({ limit: 10, windowMs: 60_000 });
   const taskStore = dependencies.taskStore ?? createTaskStore();
   const auditStore = dependencies.auditStore ?? createAuditStore();
+  const onboardingService = dependencies.onboardingService ?? createOnboardingService();
   const alertAdmin = dependencies.alertAdmin ?? (() => {});
 
   async function requestListener(request, response) {
@@ -316,6 +319,11 @@ export function createApp(dependencies = {}) {
       sendJson(response, 200, {
         data: { action: 'audit-log-export', requestedBy: user.id },
       });
+      return;
+    }
+
+    // Onboarding wizard and workspace project routes
+    if (await handleOnboardingRequest(request, response, url, { roleService, logger, onboardingService })) {
       return;
     }
 

@@ -1,10 +1,11 @@
 import { sendJson } from '../http.js';
 import { ERROR_CODES } from '../constants/errors.js';
 
-export function sendError(response, errorCode, customMessage = null) {
+export function sendError(response, errorCode, customMessage = null, details = {}) {
   const { statusCode, message } = errorCode;
 
   const payload = {
+    ...details,
     error: customMessage ?? message,
     standard: message,
   };
@@ -49,6 +50,10 @@ export function sendMissingParameter(response) {
 
 export function sendNotFound(response, msg = null) {
   sendError(response, ERROR_CODES.NOT_FOUND, msg);
+}
+
+export function sendConflict(response, msg = null, details = {}) {
+  sendError(response, ERROR_CODES.CONFLICT, msg, details);
 }
 
 export function sendRateLimitExceeded(response, msg = null) {
